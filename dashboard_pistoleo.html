@@ -1,0 +1,1180 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Dashboard Seguimiento Pistoleo</title>
+    <script src="https://cdnjs.cloudflare.com/ajax/libs/Chart.js/3.9.1/chart.min.js"></script>
+    <style>
+        * {
+            margin: 0;
+            padding: 0;
+            box-sizing: border-box;
+        }
+
+        body {
+            font-family: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif;
+            background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+            min-height: 100vh;
+            padding: 20px;
+        }
+
+        .container {
+            max-width: 1400px;
+            margin: 0 auto;
+            background: rgba(255, 255, 255, 0.95);
+            border-radius: 20px;
+            box-shadow: 0 20px 40px rgba(0, 0, 0, 0.1);
+            overflow: hidden;
+        }
+
+        .header {
+            background: linear-gradient(135deg, #2c3e50, #3498db);
+            color: white;
+            padding: 30px;
+            text-align: center;
+            position: relative;
+        }
+
+        .header h1 {
+            font-size: 2.5rem;
+            margin-bottom: 10px;
+            text-shadow: 2px 2px 4px rgba(0, 0, 0, 0.3);
+        }
+
+        .header-info {
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            margin-top: 20px;
+        }
+
+        .logo {
+            width: 80px;
+            height: 80px;
+            background: white;
+            border-radius: 50%;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            font-weight: bold;
+            color: #2c3e50;
+            font-size: 14px;
+        }
+
+        .current-date {
+            font-size: 1.2rem;
+            font-weight: 300;
+        }
+
+        .refresh-btn {
+            background: rgba(255, 255, 255, 0.2);
+            border: 2px solid white;
+            color: white;
+            padding: 10px 20px;
+            border-radius: 25px;
+            cursor: pointer;
+            font-size: 1rem;
+            transition: all 0.3s ease;
+        }
+
+        .refresh-btn:hover {
+            background: white;
+            color: #2c3e50;
+            transform: translateY(-2px);
+        }
+
+        .main-content {
+            padding: 30px;
+        }
+
+        .kpi-section {
+            display: grid;
+            grid-template-columns: repeat(auto-fit, minmax(250px, 1fr));
+            gap: 20px;
+            margin-bottom: 40px;
+        }
+
+        .kpi-card {
+            background: white;
+            padding: 25px;
+            border-radius: 15px;
+            box-shadow: 0 10px 30px rgba(0, 0, 0, 0.1);
+            border-left: 5px solid #3498db;
+            transition: transform 0.3s ease, box-shadow 0.3s ease;
+        }
+
+        .kpi-card:hover {
+            transform: translateY(-5px);
+            box-shadow: 0 15px 40px rgba(0, 0, 0, 0.15);
+        }
+
+        .kpi-card h3 {
+            color: #2c3e50;
+            font-size: 0.9rem;
+            text-transform: uppercase;
+            letter-spacing: 1px;
+            margin-bottom: 10px;
+        }
+
+        .kpi-value {
+            font-size: 2.5rem;
+            font-weight: bold;
+            color: #3498db;
+            margin-bottom: 5px;
+        }
+
+        .kpi-change {
+            font-size: 0.9rem;
+            display: flex;
+            align-items: center;
+        }
+
+        .kpi-change.positive {
+            color: #27ae60;
+        }
+
+        .kpi-change.negative {
+            color: #e74c3c;
+        }
+
+        .segment {
+            background: white;
+            margin-bottom: 30px;
+            border-radius: 15px;
+            box-shadow: 0 10px 30px rgba(0, 0, 0, 0.1);
+            overflow: hidden;
+        }
+
+        .segment-header {
+            background: linear-gradient(135deg, #34495e, #2c3e50);
+            color: white;
+            padding: 20px 30px;
+            font-size: 1.3rem;
+            font-weight: 600;
+        }
+
+        .segment-content {
+            padding: 30px;
+        }
+
+        .filters {
+            display: flex;
+            gap: 15px;
+            margin-bottom: 25px;
+            flex-wrap: wrap;
+        }
+
+        .filter-group {
+            display: flex;
+            flex-direction: column;
+        }
+
+        .filter-group label {
+            font-size: 0.9rem;
+            color: #7f8c8d;
+            margin-bottom: 5px;
+            font-weight: 500;
+        }
+
+        .filter-group select,
+        .filter-group input {
+            padding: 8px 12px;
+            border: 2px solid #ecf0f1;
+            border-radius: 8px;
+            font-size: 0.9rem;
+            transition: border-color 0.3s ease;
+        }
+
+        .filter-group select:focus,
+        .filter-group input:focus {
+            outline: none;
+            border-color: #3498db;
+        }
+
+        .stats-grid {
+            display: grid;
+            grid-template-columns: repeat(auto-fit, minmax(200px, 1fr));
+            gap: 20px;
+            margin-bottom: 30px;
+        }
+
+        .stat-card {
+            background: linear-gradient(135deg, #f8f9fa, #e9ecef);
+            padding: 20px;
+            border-radius: 12px;
+            text-align: center;
+            border: 1px solid #dee2e6;
+        }
+
+        .stat-card h4 {
+            color: #495057;
+            font-size: 0.9rem;
+            margin-bottom: 10px;
+        }
+
+        .stat-value {
+            font-size: 1.8rem;
+            font-weight: bold;
+            color: #2c3e50;
+        }
+
+        .chart-container {
+            margin: 30px 0;
+            position: relative;
+            height: 400px;
+        }
+
+        .table-container {
+            overflow-x: auto;
+            border-radius: 10px;
+            border: 1px solid #dee2e6;
+        }
+
+        .data-table {
+            width: 100%;
+            border-collapse: collapse;
+        }
+
+        .data-table th {
+            background: #f8f9fa;
+            padding: 15px;
+            text-align: left;
+            font-weight: 600;
+            color: #495057;
+            border-bottom: 2px solid #dee2e6;
+        }
+
+        .data-table td {
+            padding: 12px 15px;
+            border-bottom: 1px solid #dee2e6;
+        }
+
+        .data-table tbody tr:hover {
+            background: #f8f9fa;
+        }
+
+        .loading {
+            text-align: center;
+            padding: 40px;
+            color: #7f8c8d;
+        }
+
+        .error {
+            text-align: center;
+            padding: 40px;
+            color: #e74c3c;
+            background: #fdf2f2;
+            border-radius: 10px;
+            margin: 20px 0;
+        }
+
+        @media (max-width: 768px) {
+            .header h1 {
+                font-size: 1.8rem;
+            }
+            
+            .header-info {
+                flex-direction: column;
+                gap: 15px;
+            }
+            
+            .kpi-section {
+                grid-template-columns: 1fr;
+            }
+            
+            .filters {
+                flex-direction: column;
+            }
+        }
+    </style>
+</head>
+<body>
+    <div class="container">
+        <div class="header">
+            <div class="header-info">
+                <div class="logo">IPANU</div>
+                <div>
+                    <h1>DASHBOARD SEGUIMIENTO PISTOLEO ÁREA RECIBO</h1>
+                    <div class="current-date" id="currentDate"></div>
+                </div>
+                <button class="refresh-btn" onclick="refreshData()">?? Actualizar</button>
+            </div>
+        </div>
+
+        <div class="main-content">
+            <!-- KPIs del día actual -->
+            <div class="kpi-section">
+                <div class="kpi-card">
+                    <h3>Total Ingresado Hoy</h3>
+                    <div class="kpi-value" id="totalHoy">-</div>
+                    <div class="kpi-change" id="cambioSemanal">
+                        <span>vs. mismo día sem. anterior</span>
+                    </div>
+                </div>
+                <div class="kpi-card">
+                    <h3>Proveedores Hoy</h3>
+                    <div class="kpi-value" id="proveedoresHoy">-</div>
+                </div>
+                <div class="kpi-card">
+                    <h3>SKUs Procesados</h3>
+                    <div class="kpi-value" id="skusHoy">-</div>
+                </div>
+                <div class="kpi-card">
+                    <h3>Novedades Hoy</h3>
+                    <div class="kpi-value" id="novedadesHoy">-</div>
+                </div>
+            </div>
+
+            <!-- Segmento 1: Resumen con filtros -->
+            <div class="segment">
+                <div class="segment-header">?? Resumen General</div>
+                <div class="segment-content">
+                    <div class="filters">
+                        <div class="filter-group">
+                            <label>Año</label>
+                            <select id="yearFilter1">
+                                <option value="2024">2024</option>
+                                <option value="2023">2023</option>
+                            </select>
+                        </div>
+                        <div class="filter-group">
+                            <label>Mes</label>
+                            <select id="monthFilter1">
+                                <option value="1">Enero</option>
+                                <option value="2">Febrero</option>
+                                <option value="3">Marzo</option>
+                                <option value="4">Abril</option>
+                                <option value="5">Mayo</option>
+                                <option value="6">Junio</option>
+                                <option value="7">Julio</option>
+                                <option value="8">Agosto</option>
+                                <option value="9">Septiembre</option>
+                                <option value="10">Octubre</option>
+                                <option value="11">Noviembre</option>
+                                <option value="12">Diciembre</option>
+                            </select>
+                        </div>
+                        <div class="filter-group">
+                            <label>Día</label>
+                            <input type="number" id="dayFilter1" min="1" max="31">
+                        </div>
+                    </div>
+                    <div class="stats-grid">
+                        <div class="stat-card">
+                            <h4>Total Cantidad</h4>
+                            <div class="stat-value" id="totalCantidad">-</div>
+                        </div>
+                        <div class="stat-card">
+                            <h4>Total Registros</h4>
+                            <div class="stat-value" id="totalRegistros">-</div>
+                        </div>
+                        <div class="stat-card">
+                            <h4>Operarios Únicos</h4>
+                            <div class="stat-value" id="totalOperarios">-</div>
+                        </div>
+                        <div class="stat-card">
+                            <h4>Proveedores Únicos</h4>
+                            <div class="stat-value" id="totalProveedoresUnicos">-</div>
+                        </div>
+                    </div>
+                </div>
+            </div>
+
+            <!-- Segmento 2: Gráficas del mes -->
+            <div class="segment">
+                <div class="segment-header">?? Análisis Mensual</div>
+                <div class="segment-content">
+                    <div class="filters">
+                        <div class="filter-group">
+                            <label>Año</label>
+                            <select id="yearFilter2">
+                                <option value="2024">2024</option>
+                                <option value="2023">2023</option>
+                            </select>
+                        </div>
+                        <div class="filter-group">
+                            <label>Mes</label>
+                            <select id="monthFilter2">
+                                <option value="1">Enero</option>
+                                <option value="2">Febrero</option>
+                                <option value="3">Marzo</option>
+                                <option value="4">Abril</option>
+                                <option value="5">Mayo</option>
+                                <option value="6">Junio</option>
+                                <option value="7">Julio</option>
+                                <option value="8">Agosto</option>
+                                <option value="9">Septiembre</option>
+                                <option value="10">Octubre</option>
+                                <option value="11">Noviembre</option>
+                                <option value="12">Diciembre</option>
+                            </select>
+                        </div>
+                    </div>
+                    
+                    <div class="chart-container">
+                        <canvas id="dailyChart"></canvas>
+                    </div>
+                    
+                    <div class="chart-container">
+                        <canvas id="operatorChart"></canvas>
+                    </div>
+                    
+                    <div class="chart-container">
+                        <canvas id="providerChart"></canvas>
+                    </div>
+                </div>
+            </div>
+
+            <!-- Segmento 3: Novedades por proveedor -->
+            <div class="segment">
+                <div class="segment-header">?? Novedades por Proveedor</div>
+                <div class="segment-content">
+                    <div class="filters">
+                        <div class="filter-group">
+                            <label>Año</label>
+                            <select id="yearFilter3">
+                                <option value="2024">2024</option>
+                                <option value="2023">2023</option>
+                            </select>
+                        </div>
+                        <div class="filter-group">
+                            <label>Mes</label>
+                            <select id="monthFilter3">
+                                <option value="1">Enero</option>
+                                <option value="2">Febrero</option>
+                                <option value="3">Marzo</option>
+                                <option value="4">Abril</option>
+                                <option value="5">Mayo</option>
+                                <option value="6">Junio</option>
+                                <option value="7">Julio</option>
+                                <option value="8">Agosto</option>
+                                <option value="9">Septiembre</option>
+                                <option value="10">Octubre</option>
+                                <option value="11">Noviembre</option>
+                                <option value="12">Diciembre</option>
+                            </select>
+                        </div>
+                    </div>
+                    <div class="table-container">
+                        <table class="data-table">
+                            <thead>
+                                <tr>
+                                    <th>Proveedor</th>
+                                    <th>Tipo de Novedad</th>
+                                    <th>Cantidad</th>
+                                </tr>
+                            </thead>
+                            <tbody id="novedadesTable">
+                                <tr><td colspan="3" class="loading">Cargando datos...</td></tr>
+                            </tbody>
+                        </table>
+                    </div>
+                </div>
+            </div>
+
+            <!-- Segmento 4: Resúmenes por operario y proveedor -->
+            <div class="segment">
+                <div class="segment-header">?? Resúmenes Detallados</div>
+                <div class="segment-content">
+                    <div class="filters">
+                        <div class="filter-group">
+                            <label>Año</label>
+                            <select id="yearFilter4">
+                                <option value="2024">2024</option>
+                                <option value="2023">2023</option>
+                            </select>
+                        </div>
+                        <div class="filter-group">
+                            <label>Mes</label>
+                            <select id="monthFilter4">
+                                <option value="1">Enero</option>
+                                <option value="2">Febrero</option>
+                                <option value="3">Marzo</option>
+                                <option value="4">Abril</option>
+                                <option value="5">Mayo</option>
+                                <option value="6">Junio</option>
+                                <option value="7">Julio</option>
+                                <option value="8">Agosto</option>
+                                <option value="9">Septiembre</option>
+                                <option value="10">Octubre</option>
+                                <option value="11">Noviembre</option>
+                                <option value="12">Diciembre</option>
+                            </select>
+                        </div>
+                        <div class="filter-group">
+                            <label>Día</label>
+                            <input type="number" id="dayFilter4" min="1" max="31">
+                        </div>
+                    </div>
+                    
+                    <h4 style="margin: 30px 0 15px 0;">Resumen por Operario</h4>
+                    <div class="table-container">
+                        <table class="data-table">
+                            <thead>
+                                <tr>
+                                    <th>Operario</th>
+                                    <th>Cantidad Total</th>
+                                    <th>Registros</th>
+                                </tr>
+                            </thead>
+                            <tbody id="operariosTable">
+                                <tr><td colspan="3" class="loading">Cargando datos...</td></tr>
+                            </tbody>
+                        </table>
+                    </div>
+
+                    <h4 style="margin: 30px 0 15px 0;">Resumen por Proveedor</h4>
+                    <div class="table-container">
+                        <table class="data-table">
+                            <thead>
+                                <tr>
+                                    <th>Proveedor</th>
+                                    <th>Cantidad Total</th>
+                                    <th>Registros</th>
+                                </tr>
+                            </thead>
+                            <tbody id="proveedoresTable">
+                                <tr><td colspan="3" class="loading">Cargando datos...</td></tr>
+                            </tbody>
+                        </table>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <script>
+        // Configuración de Google Sheets
+        const SHEET_ID = '1QDoyyC_EKV1hHMmhrUlx0IfX0vzhFxxiuU7EjdXAipc'; // Reemplaza con tu Sheet ID
+        const API_KEY = 'AIzaSyC043e1F4VD4XFSvRI463YJMp2YYbccSD8'; // Reemplaza con tu API Key
+        const SHEET_NAME = 'DB_PISTOLEO';
+        
+        let sheetsData = [];
+        let charts = {};
+
+        // Mostrar fecha actual
+        function updateCurrentDate() {
+            const now = new Date();
+            const options = { 
+                weekday: 'long', 
+                year: 'numeric', 
+                month: 'long', 
+                day: 'numeric',
+                hour: '2-digit',
+                minute: '2-digit'
+            };
+            document.getElementById('currentDate').textContent = now.toLocaleDateString('es-ES', options);
+        }
+
+        // Cargar datos desde Google Sheets
+        async function loadSheetsData() {
+            try {
+                const url = `https://sheets.googleapis.com/v4/spreadsheets/${SHEET_ID}/values/${SHEET_NAME}?key=${API_KEY}`;
+                const response = await fetch(url);
+                
+                if (!response.ok) {
+                    throw new Error('Error al cargar datos de Google Sheets');
+                }
+                
+                const data = await response.json();
+                const rows = data.values;
+                
+                if (!rows || rows.length <= 1) {
+                    throw new Error('No hay datos disponibles');
+                }
+                
+                // Convertir a formato de objetos
+                const headers = rows[0];
+                sheetsData = rows.slice(1).map(row => {
+                    const obj = {};
+                    headers.forEach((header, index) => {
+                        obj[header] = row[index] || '';
+                    });
+                    return obj;
+                });
+                
+                console.log('Datos cargados:', sheetsData);
+                updateDashboard();
+                
+            } catch (error) {
+                console.error('Error:', error);
+                showError('Error al cargar datos: ' + error.message);
+            }
+        }
+
+        // Mostrar error
+        function showError(message) {
+            const errorHtml = `<div class="error">${message}</div>`;
+            document.querySelector('.main-content').innerHTML = errorHtml;
+        }
+
+        // Actualizar dashboard con datos
+        function updateDashboard() {
+            updateKPIs();
+            updateSegment1();
+            updateSegment2();
+            updateSegment3();
+            updateSegment4();
+        }
+
+        // Actualizar KPIs del día actual
+        function updateKPIs() {
+            const today = new Date();
+            const todayStr = today.toISOString().split('T')[0];
+            
+            // Total ingresado hoy (columna I - CANTIDAD)
+            const todayData = sheetsData.filter(row => {
+                const rowDate = parseDate(row['FECHA']); // Asume columna FECHA
+                return rowDate && rowDate.toISOString().split('T')[0] === todayStr;
+            });
+            
+            const totalHoy = todayData.reduce((sum, row) => sum + (parseInt(row['CANTIDAD']) || 0), 0);
+            document.getElementById('totalHoy').textContent = totalHoy.toLocaleString();
+            
+            // Proveedores únicos hoy
+            const proveedoresHoy = new Set(todayData.map(row => row['PROVEEDOR'])).size;
+            document.getElementById('proveedoresHoy').textContent = proveedoresHoy;
+            
+            // SKUs procesados (registros únicos)
+            const skusHoy = todayData.length;
+            document.getElementById('skusHoy').textContent = skusHoy;
+            
+            // Novedades (diferente a "SIN NOVEDAD")
+            const novedadesHoy = todayData.filter(row => 
+                row['NOVEDAD'] && row['NOVEDAD'].trim() !== '' && 
+                row['NOVEDAD'].toUpperCase() !== 'SIN NOVEDAD'
+            ).length;
+            document.getElementById('novedadesHoy').textContent = novedadesHoy;
+            
+            // Comparación semanal
+            const lastWeek = new Date(today);
+            lastWeek.setDate(today.getDate() - 7);
+            const lastWeekStr = lastWeek.toISOString().split('T')[0];
+            
+            const lastWeekData = sheetsData.filter(row => {
+                const rowDate = parseDate(row['FECHA']);
+                return rowDate && rowDate.toISOString().split('T')[0] === lastWeekStr;
+            });
+            
+            const totalLastWeek = lastWeekData.reduce((sum, row) => sum + (parseInt(row['CANTIDAD']) || 0), 0);
+            const change = totalHoy - totalLastWeek;
+            const changeElement = document.getElementById('cambioSemanal');
+            
+            if (change > 0) {
+                changeElement.className = 'kpi-change positive';
+                changeElement.innerHTML = `?? +${change.toLocaleString()} vs. semana anterior`;
+            } else if (change < 0) {
+                changeElement.className = 'kpi-change negative';
+                changeElement.innerHTML = `?? ${change.toLocaleString()} vs. semana anterior`;
+            } else {
+                changeElement.className = 'kpi-change';
+                changeElement.innerHTML = `?? Sin cambios vs. semana anterior`;
+            }
+        }
+
+        // Parsear fecha desde string
+        function parseDate(dateString) {
+            if (!dateString) return null;
+            
+            // Intentar diferentes formatos de fecha
+            const formats = [
+                /(\d{1,2})\/(\d{1,2})\/(\d{4})/, // DD/MM/YYYY
+                /(\d{4})-(\d{1,2})-(\d{1,2})/, // YYYY-MM-DD
+                /(\d{1,2})-(\d{1,2})-(\d{4})/, // DD-MM-YYYY
+            ];
+            
+            for (let format of formats) {
+                const match = dateString.match(format);
+                if (match) {
+                    if (format === formats[1]) { // YYYY-MM-DD
+                        return new Date(match[1], match[2] - 1, match[3]);
+                    } else { // DD/MM/YYYY or DD-MM-YYYY
+                        return new Date(match[3], match[2] - 1, match[1]);
+                    }
+                }
+            }
+            
+            // Fallback: intentar parsear directamente
+            const date = new Date(dateString);
+            return isNaN(date.getTime()) ? null : date;
+        }
+
+        // Actualizar segmento 1
+        function updateSegment1() {
+            // Implementar lógica para segmento 1
+            // Esta es una versión simplificada
+            document.getElementById('totalCantidad').textContent = '0';
+            document.getElementById('totalRegistros').textContent = '0';
+            document.getElementById('totalOperarios').textContent = '0';
+            document.getElementById('totalProveedoresUnicos').textContent = '0';
+        }
+
+        // Actualizar segmento 2 - Gráficas
+        function updateSegment2() {
+            // Limpiar gráficos existentes
+            Object.values(charts).forEach(chart => chart.destroy());
+            charts = {};
+            
+            // Crear gráfico diario
+            const dailyCtx = document.getElementById('dailyChart').getContext('2d');
+            charts.daily = new Chart(dailyCtx, {
+                type: 'line',
+                data: {
+                    labels: ['1', '2', '3', '4', '5', '6', '7', '8', '9', '10'],
+                    datasets: [{
+                        label: 'Cantidad por Día',
+                        data: [0, 0, 0, 0, 0, 0, 0, 0, 0, 0],
+                        borderColor: '#3498db',
+                        backgroundColor: 'rgba(52, 152, 219, 0.1)',
+                        tension: 0.4
+                    }]
+                },
+                options: {
+                    responsive: true,
+                    maintainAspectRatio: false,
+                    plugins: {
+                        title: {
+                            display: true,
+                            text: 'Cantidad Total por Día del Mes'
+                        }
+                    }
+                }
+            });
+            
+            // Crear gráfico por operario
+            const operatorCtx = document.getElementById('operatorChart').getContext('2d');
+            charts.operator = new Chart(operatorCtx, {
+                type: 'bar',
+                data: {
+                    labels: ['Operario 1', 'Operario 2', 'Operario 3'],
+                    datasets: [{
+                        label: 'Cantidad por Operario',
+                        data: [0, 0, 0],
+                        backgroundColor: ['#e74c3c', '#f39c12', '#27ae60']
+                    }]
+                },
+                options: {
+                    responsive: true,
+                    maintainAspectRatio: false,
+                    plugins: {
+                        title: {
+                            display: true,
+                            text: 'Cantidad Total por Operario del Mes'
+                        }
+                    }
+                }
+            });
+            
+            // Crear gráfico por proveedor
+            const providerCtx = document.getElementById('providerChart').getContext('2d');
+            charts.provider = new Chart(providerCtx, {
+                type: 'doughnut',
+                data: {
+                    labels: ['Proveedor 1', 'Proveedor 2', 'Proveedor 3'],
+                    datasets: [{
+                        data: [0, 0, 0],
+                        backgroundColor: ['#9b59b6', '#1abc9c', '#f1c40f']
+                    }]
+                },
+                options: {
+                    responsive: true,
+                    maintainAspectRatio: false,
+                    plugins: {
+                        title: {
+                            display: true,
+                            text: 'Cantidad Total por Proveedor del Mes'
+                        }
+                    }
+                }
+            });
+        }
+
+        // Actualizar segmento 3
+        function updateSegment3() {
+            const tbody = document.getElementById('novedadesTable');
+            tbody.innerHTML = '<tr><td colspan="3" class="loading">Sin datos disponibles</td></tr>';
+        }
+
+        // Actualizar segmento 4
+        function updateSegment4() {
+            const operariosTable = document.getElementById('operariosTable');
+            const proveedoresTable = document.getElementById('proveedoresTable');
+            
+            operariosTable.innerHTML = '<tr><td colspan="3" class="loading">Sin datos disponibles</td></tr>';
+            proveedoresTable.innerHTML = '<tr><td colspan="3" class="loading">Sin datos disponibles</td></tr>';
+        }
+
+        // Refrescar datos
+        function refreshData() {
+            loadSheetsData();
+        }
+
+        // Inicializar filtros con fecha actual
+        function initializeFilters() {
+            const today = new Date();
+            const currentYear = today.getFullYear();
+            const currentMonth = today.getMonth() + 1;
+            const currentDay = today.getDate();
+            
+            // Configurar filtros de año
+            const yearFilters = ['yearFilter1', 'yearFilter2', 'yearFilter3', 'yearFilter4'];
+            yearFilters.forEach(filterId => {
+                const filter = document.getElementById(filterId);
+                if (filter) {
+                    // Agregar años dinámicamente
+                    filter.innerHTML = '';
+                    for (let year = currentYear; year >= currentYear - 3; year--) {
+                        const option = document.createElement('option');
+                        option.value = year;
+                        option.textContent = year;
+                        if (year === currentYear) option.selected = true;
+                        filter.appendChild(option);
+                    }
+                }
+            });
+            
+            // Configurar filtros de mes
+            const monthFilters = ['monthFilter1', 'monthFilter2', 'monthFilter3', 'monthFilter4'];
+            monthFilters.forEach(filterId => {
+                const filter = document.getElementById(filterId);
+                if (filter) {
+                    filter.value = currentMonth;
+                }
+            });
+            
+            // Configurar filtros de día
+            const dayFilters = ['dayFilter1', 'dayFilter4'];
+            dayFilters.forEach(filterId => {
+                const filter = document.getElementById(filterId);
+                if (filter) {
+                    filter.value = currentDay;
+                }
+            });
+            
+            // Agregar event listeners para filtros
+            addFilterListeners();
+        }
+
+        // Agregar listeners para filtros
+        function addFilterListeners() {
+            // Segmento 1 filtros
+            ['yearFilter1', 'monthFilter1', 'dayFilter1'].forEach(id => {
+                const element = document.getElementById(id);
+                if (element) {
+                    element.addEventListener('change', updateSegment1);
+                }
+            });
+            
+            // Segmento 2 filtros
+            ['yearFilter2', 'monthFilter2'].forEach(id => {
+                const element = document.getElementById(id);
+                if (element) {
+                    element.addEventListener('change', updateSegment2Charts);
+                }
+            });
+            
+            // Segmento 3 filtros
+            ['yearFilter3', 'monthFilter3'].forEach(id => {
+                const element = document.getElementById(id);
+                if (element) {
+                    element.addEventListener('change', updateSegment3);
+                }
+            });
+            
+            // Segmento 4 filtros
+            ['yearFilter4', 'monthFilter4', 'dayFilter4'].forEach(id => {
+                const element = document.getElementById(id);
+                if (element) {
+                    element.addEventListener('change', updateSegment4);
+                }
+            });
+        }
+
+        // Actualizar segmento 1 con filtros aplicados
+        function updateSegment1() {
+            const year = document.getElementById('yearFilter1').value;
+            const month = document.getElementById('monthFilter1').value;
+            const day = document.getElementById('dayFilter1').value;
+            
+            let filteredData = sheetsData;
+            
+            // Aplicar filtros
+            if (year || month || day) {
+                filteredData = sheetsData.filter(row => {
+                    const rowDate = parseDate(row['FECHA']);
+                    if (!rowDate) return false;
+                    
+                    if (year && rowDate.getFullYear() !== parseInt(year)) return false;
+                    if (month && (rowDate.getMonth() + 1) !== parseInt(month)) return false;
+                    if (day && rowDate.getDate() !== parseInt(day)) return false;
+                    
+                    return true;
+                });
+            }
+            
+            // Calcular estadísticas
+            const totalCantidad = filteredData.reduce((sum, row) => 
+                sum + (parseInt(row['CANTIDAD']) || 0), 0);
+            const totalRegistros = filteredData.length;
+            const operariosUnicos = new Set(filteredData.map(row => row['OPERARIO'])).size;
+            const proveedoresUnicos = new Set(filteredData.map(row => row['PROVEEDOR'])).size;
+            
+            // Actualizar UI
+            document.getElementById('totalCantidad').textContent = totalCantidad.toLocaleString();
+            document.getElementById('totalRegistros').textContent = totalRegistros.toLocaleString();
+            document.getElementById('totalOperarios').textContent = operariosUnicos;
+            document.getElementById('totalProveedoresUnicos').textContent = proveedoresUnicos;
+        }
+
+        // Actualizar gráficas del segmento 2
+        function updateSegment2Charts() {
+            const year = parseInt(document.getElementById('yearFilter2').value);
+            const month = parseInt(document.getElementById('monthFilter2').value);
+            
+            // Filtrar datos por año y mes
+            const monthData = sheetsData.filter(row => {
+                const rowDate = parseDate(row['FECHA']);
+                return rowDate && 
+                       rowDate.getFullYear() === year && 
+                       (rowDate.getMonth() + 1) === month;
+            });
+            
+            // Actualizar gráfico diario
+            updateDailyChart(monthData, year, month);
+            
+            // Actualizar gráfico por operario
+            updateOperatorChart(monthData);
+            
+            // Actualizar gráfico por proveedor
+            updateProviderChart(monthData);
+        }
+
+        // Actualizar gráfico diario
+        function updateDailyChart(data, year, month) {
+            const daysInMonth = new Date(year, month, 0).getDate();
+            const dailyData = new Array(daysInMonth).fill(0);
+            const labels = Array.from({length: daysInMonth}, (_, i) => (i + 1).toString());
+            
+            data.forEach(row => {
+                const rowDate = parseDate(row['FECHA']);
+                if (rowDate) {
+                    const day = rowDate.getDate() - 1; // Array index
+                    dailyData[day] += parseInt(row['CANTIDAD']) || 0;
+                }
+            });
+            
+            if (charts.daily) {
+                charts.daily.data.labels = labels;
+                charts.daily.data.datasets[0].data = dailyData;
+                charts.daily.update();
+            }
+        }
+
+        // Actualizar gráfico por operario
+        function updateOperatorChart(data) {
+            const operatorData = {};
+            
+            data.forEach(row => {
+                const operario = row['OPERARIO'] || 'Sin Operario';
+                const cantidad = parseInt(row['CANTIDAD']) || 0;
+                operatorData[operario] = (operatorData[operario] || 0) + cantidad;
+            });
+            
+            const labels = Object.keys(operatorData).slice(0, 10); // Top 10
+            const values = labels.map(label => operatorData[label]);
+            const colors = generateColors(labels.length);
+            
+            if (charts.operator) {
+                charts.operator.data.labels = labels;
+                charts.operator.data.datasets[0].data = values;
+                charts.operator.data.datasets[0].backgroundColor = colors;
+                charts.operator.update();
+            }
+        }
+
+        // Actualizar gráfico por proveedor
+        function updateProviderChart(data) {
+            const providerData = {};
+            
+            data.forEach(row => {
+                const proveedor = row['PROVEEDOR'] || 'Sin Proveedor';
+                const cantidad = parseInt(row['CANTIDAD']) || 0;
+                providerData[proveedor] = (providerData[proveedor] || 0) + cantidad;
+            });
+            
+            const labels = Object.keys(providerData).slice(0, 8); // Top 8
+            const values = labels.map(label => providerData[label]);
+            const colors = generateColors(labels.length);
+            
+            if (charts.provider) {
+                charts.provider.data.labels = labels;
+                charts.provider.data.datasets[0].data = values;
+                charts.provider.data.datasets[0].backgroundColor = colors;
+                charts.provider.update();
+            }
+        }
+
+        // Generar colores para gráficos
+        function generateColors(count) {
+            const colors = [
+                '#3498db', '#e74c3c', '#2ecc71', '#f39c12', '#9b59b6',
+                '#1abc9c', '#34495e', '#e67e22', '#95a5a6', '#d35400'
+            ];
+            
+            const result = [];
+            for (let i = 0; i < count; i++) {
+                result.push(colors[i % colors.length]);
+            }
+            return result;
+        }
+
+        // Actualizar segmento 3 con filtros
+        function updateSegment3() {
+            const year = parseInt(document.getElementById('yearFilter3').value);
+            const month = parseInt(document.getElementById('monthFilter3').value);
+            
+            // Filtrar datos
+            const filteredData = sheetsData.filter(row => {
+                const rowDate = parseDate(row['FECHA']);
+                return rowDate && 
+                       rowDate.getFullYear() === year && 
+                       (rowDate.getMonth() + 1) === month &&
+                       row['NOVEDAD'] && 
+                       row['NOVEDAD'].trim() !== '' && 
+                       row['NOVEDAD'].toUpperCase() !== 'SIN NOVEDAD';
+            });
+            
+            // Agrupar por proveedor y tipo de novedad
+            const novedadesData = {};
+            filteredData.forEach(row => {
+                const proveedor = row['PROVEEDOR'] || 'Sin Proveedor';
+                const novedad = row['NOVEDAD'] || 'Sin Especificar';
+                const key = `${proveedor}|${novedad}`;
+                
+                novedadesData[key] = (novedadesData[key] || 0) + 1;
+            });
+            
+            // Actualizar tabla
+            const tbody = document.getElementById('novedadesTable');
+            if (Object.keys(novedadesData).length === 0) {
+                tbody.innerHTML = '<tr><td colspan="3" class="loading">No hay novedades en el período seleccionado</td></tr>';
+            } else {
+                tbody.innerHTML = Object.entries(novedadesData)
+                    .sort(([,a], [,b]) => b - a)
+                    .map(([key, count]) => {
+                        const [proveedor, novedad] = key.split('|');
+                        return `
+                            <tr>
+                                <td>${proveedor}</td>
+                                <td>${novedad}</td>
+                                <td><strong>${count}</strong></td>
+                            </tr>
+                        `;
+                    }).join('');
+            }
+        }
+
+        // Actualizar segmento 4 con filtros
+        function updateSegment4() {
+            const year = parseInt(document.getElementById('yearFilter4').value);
+            const month = parseInt(document.getElementById('monthFilter4').value);
+            const day = parseInt(document.getElementById('dayFilter4').value);
+            
+            // Filtrar datos
+            let filteredData = sheetsData.filter(row => {
+                const rowDate = parseDate(row['FECHA']);
+                if (!rowDate) return false;
+                
+                if (year && rowDate.getFullYear() !== year) return false;
+                if (month && (rowDate.getMonth() + 1) !== month) return false;
+                if (day && rowDate.getDate() !== day) return false;
+                
+                return true;
+            });
+            
+            // Resumen por operario
+            const operarioData = {};
+            filteredData.forEach(row => {
+                const operario = row['OPERARIO'] || 'Sin Operario';
+                const cantidad = parseInt(row['CANTIDAD']) || 0;
+                
+                if (!operarioData[operario]) {
+                    operarioData[operario] = { cantidad: 0, registros: 0 };
+                }
+                operarioData[operario].cantidad += cantidad;
+                operarioData[operario].registros += 1;
+            });
+            
+            // Resumen por proveedor
+            const proveedorData = {};
+            filteredData.forEach(row => {
+                const proveedor = row['PROVEEDOR'] || 'Sin Proveedor';
+                const cantidad = parseInt(row['CANTIDAD']) || 0;
+                
+                if (!proveedorData[proveedor]) {
+                    proveedorData[proveedor] = { cantidad: 0, registros: 0 };
+                }
+                proveedorData[proveedor].cantidad += cantidad;
+                proveedorData[proveedor].registros += 1;
+            });
+            
+            // Actualizar tabla de operarios
+            const operariosTable = document.getElementById('operariosTable');
+            if (Object.keys(operarioData).length === 0) {
+                operariosTable.innerHTML = '<tr><td colspan="3" class="loading">No hay datos en el período seleccionado</td></tr>';
+            } else {
+                operariosTable.innerHTML = Object.entries(operarioData)
+                    .sort(([,a], [,b]) => b.cantidad - a.cantidad)
+                    .map(([operario, data]) => `
+                        <tr>
+                            <td>${operario}</td>
+                            <td><strong>${data.cantidad.toLocaleString()}</strong></td>
+                            <td>${data.registros}</td>
+                        </tr>
+                    `).join('');
+            }
+            
+            // Actualizar tabla de proveedores
+            const proveedoresTable = document.getElementById('proveedoresTable');
+            if (Object.keys(proveedorData).length === 0) {
+                proveedoresTable.innerHTML = '<tr><td colspan="3" class="loading">No hay datos en el período seleccionado</td></tr>';
+            } else {
+                proveedoresTable.innerHTML = Object.entries(proveedorData)
+                    .sort(([,a], [,b]) => b.cantidad - a.cantidad)
+                    .map(([proveedor, data]) => `
+                        <tr>
+                            <td>${proveedor}</td>
+                            <td><strong>${data.cantidad.toLocaleString()}</strong></td>
+                            <td>${data.registros}</td>
+                        </tr>
+                    `).join('');
+            }
+        }
+
+        // Inicializar cuando se carga la página
+        document.addEventListener('DOMContentLoaded', function() {
+            updateCurrentDate();
+            initializeFilters();
+            
+            // Actualizar fecha cada minuto
+            setInterval(updateCurrentDate, 60000);
+            
+            // Cargar datos iniciales - mostrar mensaje de configuración si no hay datos
+            if (SHEET_ID === 'TU_SHEET_ID_AQUI') {
+                showError(`
+                    <h3>?? Configuración Requerida</h3>
+                    <p>Para usar este dashboard necesitas configurar:</p>
+                    <ol style="text-align: left; margin: 20px 0;">
+                        <li><strong>Sheet ID:</strong> Reemplaza 'TU_SHEET_ID_AQUI' con el ID de tu Google Sheet</li>
+                        <li><strong>API Key:</strong> Reemplaza 'TU_API_KEY_AQUI' con tu clave de API de Google</li>
+                    </ol>
+                    <p>Consulta las instrucciones de implementación para más detalles.</p>
+                `);
+            } else {
+                loadSheetsData();
+            }
+        });
+    </script>
+</body>
+</html>
